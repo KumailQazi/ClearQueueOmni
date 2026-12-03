@@ -10,7 +10,14 @@
 
 ---
 
-## Markdown Description (Paste into "Describe your Build")
+## GitHub Repo "About" Settings (`https://github.com/KumailQazi/ClearQueueOmni`)
+- **Description:** `Keeperless cross-chain FIFO withdrawal queue & JIT liquidity settler on Reactive Omni (693–1,877 ms).`
+- **Website:** `https://youtu.be/QAiHCplob9I`
+- **Topics:** `reactive-network`, `reactive-omni`, `defi`, `cross-chain`, `base-sepolia`, `unichain`, `solidity`, `foundry`
+
+---
+
+## Markdown Description (Copy ONLY lines below into DoraHacks "Describe your Build" — do NOT include the ```markdown fence)
 
 ```markdown
 ## The Problem
