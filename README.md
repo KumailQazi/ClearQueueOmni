@@ -4,8 +4,10 @@
 > Built for the **Reactive Omni Buildathon** — **Every Second Counts** Track
 
 **Networks:** Base Sepolia (`84532`, 200ms blocks) ↔ Unichain Sepolia (`1301`, 1s blocks) ↔ Reactive Lasna (`5318007`, ~1s CometBFT finality)  
-**Demo Video (< 3 min):** [`demoVideo/clearqueue-omni-demo.mp4`](demoVideo/clearqueue-omni-demo.mp4) (`2m 58s`, 1080p with Problem → Solution → 4 Live Tests → UI → On-Chain Proofs)  
-**Submission Guide:** [`SUBMISSION.md`](SUBMISSION.md)
+**YouTube Demo Video (< 3 min):** https://youtu.be/QAiHCplob9I (`2m 58s`, 1080p — also saved at [`demoVideo/clearqueue-omni-demo.mp4`](demoVideo/clearqueue-omni-demo.mp4))  
+**GitHub Repository:** https://github.com/KumailQazi/ClearQueueOmni  
+**Submission Guide:** [`SUBMISSION.md`](SUBMISSION.md)  
+**Topics / Tags:** `reactive-network` · `reactive-omni` · `defi` · `cross-chain` · `base-sepolia` · `unichain` · `solidity` · `foundry` · `fifo-queue` · `zero-keeper`
 
 ---
 
