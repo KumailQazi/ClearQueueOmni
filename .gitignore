@@ -1,0 +1,13 @@
+hackathon-analysis.md
+engineering/
+demo/
+.env
+web/.env
+out/
+cache/
+broadcast/
+node_modules/
+web/node_modules/
+web/.next/
+web/dist/
+benchmarks/*.json
