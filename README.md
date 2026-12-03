@@ -42,7 +42,7 @@ flowchart LR
     VA -->|Events: WithdrawQueued, Repay, Deposit, BatchSettled| SYS["Reactive Omni SYSTEM<br/>0x8888...8888 (Lasna 5318007)"]
     VB -->|Events: WithdrawQueued, Repay, Deposit, BatchSettled| SYS
 
-    SYS -->|onlySystem: react(LogRecord)| RSC["CrossChainQueueSettler.sol<br/>Reactive Lasna (~1s finality)"]
+    SYS -->|"onlySystem: react LogRecord"| RSC["CrossChainQueueSettler.sol<br/>Reactive Lasna ~1s finality"]
     RSC -->|requestCallbackV_1_0| SYS
 
     SYS -->|deliverCallback| PXA["Omni Callback Proxy<br/>0x476F...3585 (Base Sepolia)"]
@@ -77,12 +77,12 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ImmediateExit: availableLiquidity >= amount AND head == tail
-    [*] --> QueuedFIFO: 100% utilization OR queue non-empty
-    QueuedFIFO --> PartialFill: 0 < avail < entry.remaining (pays avail, head stays)
-    PartialFill --> Settled: Subsequent Repay/Deposit fills remaining
-    QueuedFIFO --> Settled: avail >= entry.remaining (pays full, head advances)
-    QueuedFIFO --> ContinuationBatch: settledCount == 8 AND remainingQueueCount > 0
+    [*] --> ImmediateExit: Liquid and queue empty
+    [*] --> QueuedFIFO: 100% utilization or queue non-empty
+    QueuedFIFO --> PartialFill: Partial liquidity arrives
+    PartialFill --> Settled: Subsequent repay fills remaining
+    QueuedFIFO --> Settled: Full liquidity available
+    QueuedFIFO --> ContinuationBatch: Batch cap 8 reached with items left
     ContinuationBatch --> Settled: BatchSettled triggers next callback
     ImmediateExit --> [*]
     Settled --> [*]
