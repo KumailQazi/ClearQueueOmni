@@ -12,13 +12,17 @@
 ## 1. The Problem & Solution
 
 ### The Problem
+
 When DeFi lending pools (Aave, Morpho, Euler) or yield vaults hit **100% utilization** during market volatility, depositors cannot withdraw until borrowers repay or new LPs deposit:
+
 - **Manual Retry Gas Wars:** Users spam failed transactions racing for small repayments as they trickle in.
 - **Centralized Keeper Bots:** Protocols rely on off-chain cron/keeper servers, introducing polling latency, infra cost, and single points of failure.
 - **Head-of-Line (HoL) Blocking:** Without partial-fill FIFO accounting, one large exit request stalls dozens of smaller LPs behind it.
 
 ### Our Solution: ClearQueue Omni
+
 An autonomous, trustless **FIFO Withdrawal Queue & JIT Backstop Settler** powered natively by **Reactive Omni** (`reactive-lib-omni` on `0x8888...8888`):
+
 1. **Strict FIFO + Partial Fills:** `requestWithdraw()` pays immediately when liquid and the queue is empty; otherwise it enqueues deterministically (`head` → `tail`) and supports partial fills so liquidity is never stranded.
 2. **Sub-Second Keeperless Settlement:** `CrossChainQueueSettler` on Reactive Lasna subscribes to `WithdrawQueued`, `Repay`, `Deposit`, `LiquidityAdded`, and `BatchSettled` across Base Sepolia and Unichain Sepolia, dispatching authenticated callbacks in **693–1,877 ms**.
 3. **Bounded Gas + Anti-Drift:** Callbacks are capped at `DEFAULT_BATCH = 8` (`MAX_BATCH = 20`, `CALLBACK_GAS_LIMIT = 750,000`), and `BatchSettled` syncs `pendingQueueEstimate` directly from the vault's authoritative remaining queue count.
@@ -89,6 +93,7 @@ stateDiagram-v2
 ## 3. Live Testnet Deployments & Verified Full-Loop Proof
 
 ### Deployed Contract Addresses
+
 | Network | Chain ID | Contract | Address |
 | :--- | :---: | :--- | :--- |
 | **Base Sepolia** | `84532` | `MockUSDC` | `0x3Eb34351A82864D6fD14E8D7193B7Ef61653ccE8` |
@@ -98,12 +103,14 @@ stateDiagram-v2
 | **Reactive Lasna** | `5318007` | `CrossChainQueueSettler` | `0x05F53986e4391159a29FbF6448945d36e6C15721` |
 
 ### Verified Full-Loop Transaction Hashes (Base Sepolia ↔ Reactive Lasna)
+
 - **Origin (`WithdrawQueued` at 100% utilization on Base Sepolia):**  
   `0xbfaf66960ae61f72c28055afaac27d573aa533d73d2c2a5519c6edb490c15f99`
 - **Destination Callback (`deliverCallback` via Omni Proxy `0x476F44b11F5C942c58f4c8E3d0300E5710743585`):**  
   `0x71850dc8d680d929459864c8ec4b7dee3f99baf6512e4eb9527c9dd0ab2f0b1a`
 
 ### Measured Live Latency (`benchmarks/latency-report.json` — 11 Consecutive Live Loops)
+
 | Metric | Measured Latency | Sample Callback Tx Hash |
 | :--- | :---: | :--- |
 | **Min** | **693 ms** | `0xeacdeb5fa8fe87c593bd1d6558c56b1114d0d44443147b6d63170e2b3d1111b6` |
@@ -125,12 +132,15 @@ stateDiagram-v2
 ## 5. Quick Start
 
 ### 1. Run Foundry Tests
+
 ```bash
 forge test -vvv
 ```
 
 ### 2. Deploy Contracts
+
 Copy `.env.example` to `.env`, set `PRIVATE_KEY`, load env vars (`set -a && source .env && set +a`), and deploy:
+
 ```bash
 # Base Sepolia (84532)
 CALLBACK_PROXY=$BASE_SEPOLIA_CALLBACK_PROXY forge script script/DeployVault.s.sol --rpc-url $BASE_SEPOLIA_RPC_URL --broadcast
@@ -143,11 +153,13 @@ forge script script/DeploySettler.s.sol --rpc-url $REACTIVE_LASNA_RPC_URL --with
 ```
 
 ### 3. Run Live Latency Benchmark
+
 ```bash
 cd scripts && npm install && npm run benchmark
 ```
 
 ### 4. Run Telemetry UI
+
 ```bash
 cd web && npm install && npm run dev
 ```
