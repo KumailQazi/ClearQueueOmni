@@ -15,6 +15,7 @@ contract DeployVault is Script {
         vm.startBroadcast(deployerKey);
 
         MockUSDC usdc = new MockUSDC(deployer);
+        // The deployer is temporary until the Reactive settler is deployed and authorized.
         FifoLiquidityVault vault = new FifoLiquidityVault(address(usdc), callbackProxy, deployer, deployer);
         vault.setBorrowerLimit(deployer, 50_000e6);
 

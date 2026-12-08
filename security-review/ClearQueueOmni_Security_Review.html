@@ -913,7 +913,7 @@
         <h2><span class="section-num">11</span> Recommendations</h2>
 
         <ol>
-            <li><strong>Before production deployment</strong>: review the cap's funding-time semantics, verify callback-sender wiring, and validate deployment configuration against the target network.</li>
+            <li><strong>Before relying on callbacks</strong>: after deploying the Reactive settler, set <code>REACTIVE_SETTLER_ADDRESS</code>, propose it on both destination vaults, wait more than two days, and execute both timelocked updates. Live provider delivery and existing testnet deployments remain unverified.</li>
             <li><strong>Formal Audit</strong>: Engage a formally verified auditing firm (e.g., OpenZeppelin, Trail of Bits, or CertiK) for mainnet deployment.</li>
             <li><strong>Identity Verification</strong>: If continuing dialogue with the sender, request proof of GitHub organization control (<code>group3vigil</code>) or a public verification post.</li>
             <li><strong>Token Compatibility</strong>: If assets other than exact-transfer MockUSDC are supported, test fee-on-transfer and rebasing behavior or reject unsupported tokens.</li>

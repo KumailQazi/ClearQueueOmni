@@ -58,23 +58,22 @@ security tests.
 The repository lists deployment addresses and historical broadcasts from
 December 3, 2026.
 
-## Remaining integration risk
+## Callback sender configuration
 
-`DeployVault.run` passes the deployer as the vault's `callbackSender` and
-therefore as its initial `authorizedSettler`
-(`script/DeployVault.s.sol:18`, `src/FifoLiquidityVault.sol:104-108`). The
-settler encodes `address(0)` as the first callback argument
-(`src/CrossChainQueueSettler.sol:96-97, 133-134`), while the Reactive callback
-interface documents that the first address argument is populated with the
-calling contract address (`lib/reactive-lib-omni/src/interfaces/IReactive.sol:33-34`).
-If the provider injects the `CrossChainQueueSettler` address as documented, it
-will not equal the deployed vault's `authorizedSettler` (the deployer), and the
-callback authorization checks will revert
-(`src/FifoLiquidityVault.sol:335-350`). The repository does not include an
-end-to-end provider-delivery test, so verify this behavior and configure both
-addresses consistently before relying on live callback settlement. This is an
-integration/liveness risk, not evidence that an untrusted caller can bypass the
-vault's callback authorization.
+`DeployVault.run` initially passes the deployer as `callbackSender` and
+`authorizedSettler` because the Reactive settler address is not known until
+`DeploySettler.s.sol` runs (`script/DeployVault.s.sol:18-20`,
+`src/FifoLiquidityVault.sol:104-108`). `CrossChainQueueSettler` places
+`address(0)` in the callback payload (`src/CrossChainQueueSettler.sol:96-97,
+133-134`); the Reactive interface documents that this first address is replaced
+with the calling contract's address
+(`lib/reactive-lib-omni/src/interfaces/IReactive.sol:33-34`). Therefore the
+vault must authorize the deployed `CrossChainQueueSettler` address, not the
+deployer, before callbacks are relied upon.
 
-The Foundry tests and build were run for the current feature branch. This does
-not verify deployed testnet addresses or end-to-end callback delivery.
+The Quick Start now documents proposing the settler on each destination vault
+after deployment, waiting more than two days, and executing the timelocked
+updates. `BusinessUseCases.t.sol` simulates the injected settler identity and
+confirms a callback carrying the deployer address reverts. The repository still
+does not test delivery through a live Reactive provider, and existing deployed
+testnet addresses have not been migrated or verified.
