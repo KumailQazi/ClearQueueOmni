@@ -130,7 +130,7 @@ stateDiagram-v2
 | `test/CrossChainQueueSettler.t.sol` | **4 / 4** | `WithdrawQueued` + `Repay` callbacks, `BatchSettled` queue sync, cancellation estimate sync, `Unknown origin vault` revert |
 | `test/FifoLiquidityVaultRemediatedTest.t.sol` | **33 / 33** | Post-audit borrower authorization, independent borrower debt, queue cancellation, settler timelock, and cancellation estimate synchronization |
 
-The remediated suite was downloaded separately and moved into `test/`.
+The remediated test suite validates all post-audit fixes.
 Saved test output is available at:
 
 - [`engineering/FifoLiquidityVaultRemediatedTest.results.log`](engineering/FifoLiquidityVaultRemediatedTest.results.log)
@@ -144,6 +144,7 @@ Saved test output is available at:
 ### 1. Run Foundry Tests
 
 ```bash
+# Run the full suite including post-audit remediations
 forge test -vvv
 ```
 
