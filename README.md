@@ -121,17 +121,18 @@ stateDiagram-v2
 
 ---
 
-## 4. Business Use Cases & Verified Test Suite (`50/50` Passing)
+## 4. Business Use Cases & Verified Test Suite (`80/80` Passing)
 
 | Test Suite | Tests | Coverage |
 | :--- | :---: | :--- |
-| `test/BusinessUseCases.t.sol` | **4 / 4** | `UC1` Lending 100% util FIFO + partial fill · `UC2` Treasury/RWA T+0 JIT backstop · `UC3` 25-solver multi-batch settlement · `UC4` Base Sepolia 200ms `block.timestamp` safety |
+| `test/BusinessUseCases.t.sol` | **4 / 4** | `UC1` Lending 100% util FIFO + partial fill · `UC2` Treasury/RWA T+0 JIT backstop and timelocked Reactive settler authorization · `UC3` 25-solver multi-batch settlement · `UC4` Base Sepolia 200ms `block.timestamp` safety |
 | `test/FifoLiquidityVault.t.sol` | **9 / 9** | Immediate exit, strict FIFO, backstop unlock, borrower/debt enforcement, queue cancellation, settler timelock, 256-run fuzz conservation |
 | `test/CrossChainQueueSettler.t.sol` | **4 / 4** | `WithdrawQueued` + `Repay` callbacks, `BatchSettled` queue sync, single-decrement `QueueCancelled` estimate sync, `Unknown origin vault` revert |
 | `test/FifoLiquidityVaultRemediatedTest.t.sol` | **33 / 33** | Post-audit borrower authorization, independent borrower debt, queue cancellation, and settler timelock |
+| `test/FifoLiquidityVaultBackstopCapTest.t.sol` | **30 / 30** | Dynamic cap calculations, owner configuration, funding boundaries, and queue/unlock integration |
 
-The remediated test suite validates all post-audit fixes.
-Saved test output is available at:
+The full suite passes 80/80 tests on the feature branch. The historical
+remediation test output is available at:
 
 - [`engineering/FifoLiquidityVaultRemediatedTest.results.log`](engineering/FifoLiquidityVaultRemediatedTest.results.log)
 - [`engineering/forge-test-results.log`](engineering/forge-test-results.log)
@@ -161,6 +162,29 @@ CALLBACK_PROXY=$UNICHAIN_SEPOLIA_CALLBACK_PROXY forge script script/DeployVault.
 
 # Reactive Lasna (5318007) — after setting BASE_VAULT_ADDRESS & UNICHAIN_VAULT_ADDRESS in .env
 forge script script/DeploySettler.s.sol --rpc-url $REACTIVE_LASNA_RPC_URL --with-gas-price 105gwei --broadcast
+```
+
+The vaults initially authorize the deployer because the Reactive settler address
+is not known until `DeploySettler.s.sol` runs. The callback payload's first
+address is injected with the calling Reactive settler's address, so callbacks
+will revert until the timelocked authorization is executed. Copy the settler's
+printed address into `REACTIVE_SETTLER_ADDRESS`, then propose it on both
+destination vaults:
+
+```bash
+cast send "$BASE_VAULT_ADDRESS" "setAuthorizedSettler(address)" "$REACTIVE_SETTLER_ADDRESS" \
+  --rpc-url "$BASE_SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$UNICHAIN_VAULT_ADDRESS" "setAuthorizedSettler(address)" "$REACTIVE_SETTLER_ADDRESS" \
+  --rpc-url "$UNICHAIN_SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+```
+
+Wait more than two days, then execute both updates before relying on callbacks:
+
+```bash
+cast send "$BASE_VAULT_ADDRESS" "executeAuthorizedSettlerUpdate()" \
+  --rpc-url "$BASE_SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
+cast send "$UNICHAIN_VAULT_ADDRESS" "executeAuthorizedSettlerUpdate()" \
+  --rpc-url "$UNICHAIN_SEPOLIA_RPC_URL" --private-key "$PRIVATE_KEY"
 ```
 
 ### 3. Run Live Latency Benchmark

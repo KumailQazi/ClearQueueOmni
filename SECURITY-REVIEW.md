@@ -9,55 +9,71 @@ and any audit report they offered were not independently verified.
 
 ## Findings from the original review
 
-| # | Severity | File | Lines | Finding | Confidence |
-|---|----------|------|-------|---------|------------|
-| 1 | 🟠 HIGH | `src/FifoLiquidityVault.sol` | 98-110 | At the time of the original review, `borrow` was permissionless and had no borrower-specific debt accounting. A borrower could take available assets and fail to repay; repayments reduced only aggregate `totalBorrowed`. M-01 describes the same root cause. | 9/10 |
-| 2 | 🟡 MEDIUM | `src/FifoLiquidityVault.sol` | 145-190 | At the time of the original review, queued withdrawals had no timeout, cancellation, or emergency-exit path. The impact depended on liquidity and callback availability. | 10/10 |
-| 3 | ⚪ LOW | `src/FifoLiquidityVault.sol` | 72-74 | At the time of the original review, the owner could change `authorizedSettler` immediately, without a timelock. This was a privileged governance/trust risk, not an unprivileged bypass. | 10/10 |
+| Finding | Severity | Assessment against the original source | Status |
+|---|---|---|---|
+| H-01: Uncollateralized borrowing | 🟠 HIGH | Real: `borrow` was permissionless and only aggregate debt was tracked. Owner-configured borrower limits reduce exposure but do not eliminate default risk for an authorized borrower. | Fixed in `90af55d` |
+| M-01: No per-user debt tracking | 🟡 MEDIUM | Real; same underlying borrower-accounting issue as H-01. | Fixed in `90af55d` |
+| M-02: No queue emergency exit | 🟡 MEDIUM | Real; users had no cancellation path for queued withdrawals. | Fixed in `90af55d` |
+| M-03: No settler timelock | 🟡 MEDIUM | Real privileged governance risk; the owner could change the settler immediately. | Fixed in `90af55d` |
+| H-02: `backstopReserve` manipulation | 🟠 HIGH (claimed) | Not demonstrated with the configured exact-transfer `MockUSDC`: funding raises the vault balance and reserve equally, leaving `availableLiquidity()` unchanged. Fee-on-transfer or rebasing assets need separate compatibility analysis. | No demonstrated exploit path for configured token |
+| Self-discovered: duplicate cancellation event | 🟡 MEDIUM | The vault emitted two cancellation events that could make the Reactive settler decrement its estimate twice. This was identified during remediation, not in the sender's report. | Fixed in `55bd7a3` |
 
-## Claims not confirmed
-
-- **H-02 (`fundBackstop` can force withdrawals into the queue):** Not supported
-  for the configured standard `MockUSDC`. `fundBackstop` increments the reserve
-  and transfers the same amount into the vault, so the balance and reserve rise
-  together and `availableLiquidity()` is unchanged. The caller can lock their
-  own contribution. This conclusion assumes a non-fee, non-rebasing asset.
-- **Callback payload mismatch:** `CrossChainQueueSettler` encodes
-  `address(0)` in the callback payload, while the vault is deployed with the
-  deployer as `authorizedSettler`. If the callback provider forwards the
-  payload verbatim, settlement would fail its authorization check. The
-  repository does not establish how the provider handles this argument, and
-  tests do not exercise provider delivery, so this remains an integration risk
-  to verify rather than a confirmed finding.
+The sender's email address was `qwplove0605@agent.qq.com`. The address and
+claimed AegisVale affiliation have not been independently verified.
 
 ## Validation notes
 
 - `repay` does not erase debt without payment: it caps repayment against the
   aggregate debt and transfers the capped amount from the caller.
 - No exploit was attempted; the email states that none was attempted.
-- Focused Foundry tests were not run because `forge` was unavailable in the
-  original review environment.
+- The feature-branch cap implementation was tested with Foundry: 80/80 tests
+  passed across five suites. `forge build` also succeeded. The build reports
+  lint warnings in existing code; no new compiler errors were reported.
 
 ## Remediation status
 
-- Borrowing is now owner-authorized with a per-borrower debt limit and
-  borrower-specific debt tracking. Borrowing is blocked while a FIFO queue has
-  pending entries.
-- Users can cancel an outstanding withdrawal; cancellation restores the
-  remaining deposit share.
-- Authorized-settler changes now use a two-day proposal/acceptance timelock
-  and can be cancelled by the owner before execution.
+- Borrowing now has owner-configured per-borrower limits and debt tracking;
+  borrowing is blocked while withdrawals are queued (`90af55d`).
+- Users can cancel queued withdrawals; cancellation restores the remaining
+  deposit share (`90af55d`).
+- Authorized-settler changes use a two-day timelock and can be cancelled before
+  execution (`90af55d`).
+- The feature branch adds an optional funding-time backstop cap, defaulting to
+  50% of `totalDeposits`. Setting `backstopCapBps` to zero disables the cap.
+  Withdrawals can reduce `totalDeposits` below an already-funded reserve, so
+  this is not a continuously enforced invariant.
 
 ## Follow-up validation
 
-| # | Severity | File | Lines | Finding | Confidence |
-|---|----------|------|-------|---------|------------|
-| 4 | 🟡 MEDIUM | `src/FifoLiquidityVault.sol`, `src/CrossChainQueueSettler.sol` | 271-305; 61-70, 108-113 | Originally, a cancellation emitted both `WithdrawCancelled` and `QueueCancelled`; the settler subscribed to both and could decrement its estimate twice for one cancellation, potentially delaying automatic settlement. This source-level automation/liveness issue is now fixed: cancellation emits only the canonical `QueueCancelled` event, which the settler handles once. | 10/10 |
+| Finding | Assessment | Status |
+|---|---|---|
+| Queue cancellation double-counting | Originally, a cancellation emitted both `WithdrawCancelled` and `QueueCancelled`; the settler subscribed to both and could decrement its estimate twice for one cancellation, potentially delaying automatic settlement. | Fixed in `55bd7a3`; the vault emits and the settler processes only `QueueCancelled`. |
 
 The regression tests verify that cancelling one of two queued withdrawals
 decrements the settler estimate once, and that the vault emits only the
-canonical cancellation event. On December 8, 2026, Foundry reported 50/50
-tests passing across four suites; the focused remediated suite reported 33/33.
+canonical cancellation event. The current feature branch passed 80/80 Foundry
+tests across five suites, including 30 backstop-cap tests and 33 remediated
+security tests.
 
 The repository lists deployment addresses and historical broadcasts from
 December 3, 2026.
+
+## Callback sender configuration
+
+`DeployVault.run` initially passes the deployer as `callbackSender` and
+`authorizedSettler` because the Reactive settler address is not known until
+`DeploySettler.s.sol` runs (`script/DeployVault.s.sol:18-20`,
+`src/FifoLiquidityVault.sol:104-108`). `CrossChainQueueSettler` places
+`address(0)` in the callback payload (`src/CrossChainQueueSettler.sol:96-97,
+133-134`); the Reactive interface documents that this first address is replaced
+with the calling contract's address
+(`lib/reactive-lib-omni/src/interfaces/IReactive.sol:33-34`). Therefore the
+vault must authorize the deployed `CrossChainQueueSettler` address, not the
+deployer, before callbacks are relied upon.
+
+The Quick Start now documents proposing the settler on each destination vault
+after deployment, waiting more than two days, and executing the timelocked
+updates. `BusinessUseCases.t.sol` simulates the injected settler identity and
+confirms a callback carrying the deployer address reverts. The repository still
+does not test delivery through a live Reactive provider, and existing deployed
+testnet addresses have not been migrated or verified.

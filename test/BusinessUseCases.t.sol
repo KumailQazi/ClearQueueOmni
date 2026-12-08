@@ -88,9 +88,15 @@ contract BusinessUseCasesTest is Test {
 
     /// @notice Use Case 2: Cross-Chain Treasury / RWA T+0 Redemption using JIT Backstop.
     function test_UC2_CrossChainTreasuryT0Backstop() public {
+        baseVault.setAuthorizedSettler(address(settler));
+        vm.warp(vm.getBlockTimestamp() + 2 days + 1);
+        baseVault.executeAuthorizedSettlerUpdate();
+
         address treasuryDesk = makeAddr("treasuryDesk");
-        usdc.mint(owner, 5_000e6);
+        usdc.mint(owner, 10_000e6);
         usdc.approve(address(baseVault), type(uint256).max);
+        baseVault.deposit(5_000e6);
+        baseVault.setBackstopCap(10_000);
         baseVault.fundBackstop(5_000e6);
 
         usdc.mint(treasuryDesk, 2_000e6);
@@ -101,7 +107,7 @@ contract BusinessUseCasesTest is Test {
 
         // Active liquidity fully borrowed -> 100% utilization
         vm.prank(borrower);
-        baseVault.borrow(2_000e6);
+        baseVault.borrow(7_000e6);
 
         // Treasury requests T+0 redemption -> queued
         vm.prank(treasuryDesk);
@@ -127,9 +133,14 @@ contract BusinessUseCasesTest is Test {
         settler.react(queuedLog);
         assertEq(settler.callbacksDispatched(BASE_SEPOLIA), 1);
 
-        // Callback unlocks 2,000 from backstopReserve and pays T+0 redemption
+        // The callback proxy injects the Reactive settler address into the address(0) payload slot.
         vm.prank(callbackProxy);
+        vm.expectRevert(FifoLiquidityVault.UnauthorizedSettler.selector);
         baseVault.commitBackstopAndSettle(owner, 2_000e6, 10);
+
+        // The authorized Reactive settler unlocks 2,000 and pays the T+0 redemption.
+        vm.prank(callbackProxy);
+        baseVault.commitBackstopAndSettle(address(settler), 2_000e6, 10);
 
         assertEq(usdc.balanceOf(treasuryDesk), 2_000e6);
         assertEq(baseVault.backstopReserve(), 3_000e6);

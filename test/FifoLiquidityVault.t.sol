@@ -105,10 +105,11 @@ contract FifoLiquidityVaultTest is Test {
     }
 
     function test_BackstopUnlockAndSettle() public {
-        vault.fundBackstop(ONE_K);
-
         vm.prank(alice);
         vault.deposit(ONE_K);
+        vault.setBackstopCap(10_000);
+        vault.fundBackstop(ONE_K);
+
         vm.prank(borrower);
         vault.borrow(ONE_K);
 

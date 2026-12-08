@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClearQueueOmni Security Audit & Defense-in-Depth Enhancement</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0e17;
+            --surface: #111827;
+            --surface-elevated: #1a2236;
+            --ink: #f0f4f8;
+            --ink-muted: #94a3b8;
+            --accent: #10b981;
+            --accent-dim: #059669;
+            --accent-glow: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.15);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.15);
+            --info: #3b82f6;
+            --line: rgba(148, 163, 184, 0.12);
+            --line-strong: rgba(148, 163, 184, 0.25);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+            --font-body: "Inter", system-ui, sans-serif;
+            --font-mono: "JetBrains Mono", "Fira Code", monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-body);
+            line-height: 1.7;
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--bg) 0%, #0f172a 50%, #1e293b 100%);
+            border-bottom: 1px solid var(--line);
+            padding: 4rem 2rem 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--accent-glow);
+            border: 1px solid var(--accent-dim);
+            color: var(--accent);
+            padding: 0.35rem 0.9rem;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-badge::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .hero h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--accent) 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            color: var(--ink-muted);
+            font-size: 1.1rem;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .hero-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--line);
+        }
+
+        .hero-meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .hero-meta-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-muted);
+            font-weight: 600;
+        }
+
+        .hero-meta-value {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--ink);
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        section {
+            margin-bottom: 3rem;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        h2 .section-num {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: var(--accent-glow);
+            padding: 0.2rem 0.5rem;
+            border-radius: var(--radius-sm);
+        }
+
+        h3 {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.75rem;
+            color: var(--ink);
+        }
+
+        p {
+            color: var(--ink-muted);
+            margin-bottom: 1rem;
+        }
+
+        /* Executive Summary Cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .summary-card:hover {
+            border-color: var(--line-strong);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .summary-card .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-muted);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-card .value {
+            font-family: var(--font-display);
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .summary-card .value.success { color: var(--accent); }
+        .summary-card .value.warning { color: var(--warning); }
+        .summary-card .value.danger { color: var(--danger); }
+        .summary-card .value.info { color: var(--info); }
+
+        .summary-card .desc {
+            font-size: 0.8rem;
+            color: var(--ink-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--line);
+            margin: 1rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        thead {
+            background: var(--surface-elevated);
+        }
+
+        th {
+            text-align: left;
+            padding: 0.85rem 1rem;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            border-bottom: 1px solid var(--line);
+        }
+
+        td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--line);
+            color: var(--ink-muted);
+            vertical-align: top;
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Severity Badges */
+        .severity {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .severity-high {
+            background: var(--danger-glow);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .severity-medium {
+            background: var(--warning-glow);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .severity-low {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--info);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .status-fixed {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .status-partial {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        /* Code Blocks */
+        .code-block {
+            background: #0d1117;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .code-header {
+            background: var(--surface-elevated);
+            padding: 0.6rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink-muted);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .code-header::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        pre {
+            padding: 1rem;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            line-height: 1.6;
+            color: #e6edf3;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: var(--surface-elevated);
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            color: var(--accent);
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+        }
+
+        .code-comment { color: #8b949e; }
+        .code-keyword { color: #ff7b72; }
+        .code-function { color: #d2a8ff; }
+        .code-string { color: #a5d6ff; }
+        .code-number { color: #79c0ff; }
+
+        /* Finding Cards */
+        .finding {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .finding-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .finding-title {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .finding-body {
+            padding: 1.25rem;
+        }
+
+        .finding-section {
+            margin-bottom: 1rem;
+        }
+
+        .finding-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .finding-section-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-muted);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Diff styling */
+        .diff-add {
+            background: rgba(16, 185, 129, 0.1);
+            border-left: 3px solid var(--accent);
+            padding: 0.5rem 0.75rem;
+            margin: 0.25rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        }
+
+        .diff-remove {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 3px solid var(--danger);
+            padding: 0.5rem 0.75rem;
+            margin: 0.25rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+        }
+
+        .info-box-title {
+            font-weight: 600;
+            color: var(--info);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Recommendation Box */
+        .recommendation {
+            background: var(--accent-glow);
+            border: 1px solid var(--accent-dim);
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+        }
+
+        .recommendation-title {
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 0.75rem 0 0.75rem 1.5rem;
+            color: var(--ink-muted);
+        }
+
+        li {
+            margin-bottom: 0.4rem;
+        }
+
+        /* Footer */
+        .footer {
+            border-top: 1px solid var(--line);
+            padding: 2rem;
+            text-align: center;
+            color: var(--ink-muted);
+            font-size: 0.85rem;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        /* Print */
+        @media print {
+            body { background: #fff; color: #000; }
+            .hero { background: #f8fafc; }
+            .code-block { border: 1px solid #ddd; }
+        }
+
+        @page { size: A4; margin: 15mm; }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .hero-badge::before { animation: none; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="hero">
+    <div class="hero-content">
+        <div class="hero-badge">Security Audit Complete</div>
+        <h1>ClearQueueOmni <span class="highlight">Security Review</span></h1>
+        <p class="hero-subtitle">Comprehensive analysis of the Reactive Omni Buildathon submission, validation of external audit findings, and defense-in-depth enhancements for the FIFO liquidity vault.</p>
+        <div class="hero-meta">
+            <div class="hero-meta-item">
+                <span class="hero-meta-label">Repository</span>
+                <span class="hero-meta-value">KumailQazi/ClearQueueOmni</span>
+            </div>
+            <div class="hero-meta-item">
+                <span class="hero-meta-label">Audit Date</span>
+                <span class="hero-meta-value">2026-12-08</span>
+            </div>
+            <div class="hero-meta-item">
+                <span class="hero-meta-label">Test Results</span>
+                <span class="hero-meta-value" style="color: var(--accent);">80/80 Tested</span>
+            </div>
+            <div class="hero-meta-item">
+                <span class="hero-meta-label">Commit</span>
+                <span class="hero-meta-value">55bd7a3</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- Executive Summary -->
+    <section>
+        <h2><span class="section-num">01</span> Executive Summary</h2>
+        <p>An external security report was received from an address claiming affiliation with AegisVale Security (VIAIE Ecosystem). It presented five findings about ClearQueueOmni. This document checks those claims against repository source and describes a backstop cap integrated on the feature branch; the sender's identity and affiliation are unverified.</p>
+
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="label">Reported Findings Confirmed</div>
+                <div class="value warning">4 / 5</div>
+                <div class="desc">H-02 is not demonstrated for the configured exact-transfer MockUSDC</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Remediations in Repository Source</div>
+                <div class="value success">6</div>
+                <div class="desc">Includes the integrated backstop cap defense-in-depth</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Recorded Tests Passing</div>
+                <div class="value success">80 / 80</div>
+                <div class="desc">All five repository test suites passed, including 30 cap tests</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Sender Risk</div>
+                <div class="value warning">Low-Medium</div>
+                <div class="desc">Identity unverified; behavior does not establish affiliation</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Repository Structure -->
+    <section>
+        <h2><span class="section-num">02</span> Repository Overview</h2>
+        <p>ClearQueueOmni is a keeperless cross-chain FIFO withdrawal queue with JIT liquidity settlement, built for the Reactive Omni Buildathon. It operates across Base Sepolia, Unichain Sepolia, and Reactive Lasna networks.</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Component</th><th>File</th><th>Lines</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Core Vault</td><td><code>src/FifoLiquidityVault.sol</code></td><td>~350</td><td>FIFO queue, borrowing, backstop management</td></tr>
+                    <tr><td>Reactive Settler</td><td><code>src/CrossChainQueueSettler.sol</code></td><td>~160</td><td>Cross-chain event subscription & callbacks</td></tr>
+                    <tr><td>Test Token</td><td><code>src/MockUSDC.sol</code></td><td>~50</td><td>ERC20 mock for testing</td></tr>
+                    <tr><td>Core Tests</td><td><code>test/FifoLiquidityVault.t.sol</code></td><td>~200</td><td>9 tests for vault functionality</td></tr>
+                    <tr><td>Security Tests</td><td><code>test/FifoLiquidityVaultRemediatedTest.t.sol</code></td><td>~400</td><td>33 post-audit security tests</td></tr>
+                    <tr><td>Settler Tests</td><td><code>test/CrossChainQueueSettler.t.sol</code></td><td>~150</td><td>4 tests for Reactive callbacks</td></tr>
+                    <tr><td>Business Tests</td><td><code>test/BusinessUseCases.t.sol</code></td><td>~180</td><td>4 end-to-end scenario tests</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Findings Table -->
+    <section>
+        <h2><span class="section-num">03</span> Security Findings Summary</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Severity</th><th>Description</th><th>Status</th><th>Confidence</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>H-01</strong></td>
+                        <td><span class="severity severity-high">High</span></td>
+                        <td>Uncollateralized borrowing: no authorization, no per-user debt tracking</td>
+                        <td><span class="status-fixed">Fixed</span></td>
+                        <td>9/10</td>
+                    </tr>
+                    <tr>
+                        <td><strong>H-02</strong></td>
+                        <td><span class="severity severity-low">Unconfirmed</span></td>
+                        <td>Unbounded backstop funding</td>
+                        <td><span class="status-partial">Not reproduced for MockUSDC; optional defense-in-depth cap</span></td>
+                        <td>9/10</td>
+                    </tr>
+                    <tr>
+                        <td><strong>M-01</strong></td>
+                        <td><span class="severity severity-medium">Medium</span></td>
+                        <td>No per-user debt tracking in deposits mapping</td>
+                        <td><span class="status-fixed">Fixed</span></td>
+                        <td>10/10</td>
+                    </tr>
+                    <tr>
+                        <td><strong>M-02</strong></td>
+                        <td><span class="severity severity-medium">Medium</span></td>
+                        <td>FIFO queue lacks timeout / emergency exit mechanism</td>
+                        <td><span class="status-fixed">Fixed</span></td>
+                        <td>10/10</td>
+                    </tr>
+                    <tr>
+                        <td><strong>M-03</strong></td>
+                        <td><span class="severity severity-low">Low</span></td>
+                        <td>authorizedSettler changes have no timelock</td>
+                        <td><span class="status-fixed">Fixed</span></td>
+                        <td>10/10</td>
+                    </tr>
+                    <tr>
+                        <td><strong>NEW</strong></td>
+                        <td><span class="severity severity-medium">Medium</span></td>
+                        <td>QueueCancelled double-event: duplicate accounting in settler</td>
+                        <td><span class="status-fixed">Fixed</span></td>
+                        <td>10/10</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- H-01 Detail -->
+    <section>
+        <h2><span class="section-num">04</span> Finding H-01: Uncollateralized Borrowing</h2>
+
+        <div class="finding">
+            <div class="finding-header">
+                <span class="finding-title">Permissionless Borrow with No Debt Tracking</span>
+                <span class="severity severity-high">High</span>
+            </div>
+            <div class="finding-body">
+                <div class="finding-section">
+                    <div class="finding-section-label">Original Vulnerable Code</div>
+                    <div class="code-block">
+                        <div class="code-header">FifoLiquidityVault.sol (Original)</div>
+                        <pre><code><span class="code-keyword">function</span> <span class="code-function">borrow</span>(<span class="code-keyword">uint256</span> amount) <span class="code-keyword">external</span> nonReentrant {
+    <span class="code-keyword">if</span> (amount == 0) <span class="code-keyword">revert</span> ZeroAmount();
+    <span class="code-keyword">if</span> (amount > availableLiquidity()) <span class="code-keyword">revert</span> InsufficientLiquidity();
+    totalBorrowed += amount;
+    asset.safeTransfer(msg.sender, amount);
+    <span class="code-keyword">emit</span> Borrow(msg.sender, amount, block.timestamp);
+}</code></pre>
+                    </div>
+                </div>
+
+                <div class="finding-section">
+                    <div class="finding-section-label">Issues Identified</div>
+                    <ul>
+                        <li>No collateral requirement for borrowers, so an owner-authorized borrower can still default within its configured limit</li>
+                        <li>No authorization check (any address can call borrow)</li>
+                        <li>No per-user debt tracking (only global <code>totalBorrowed</code>)</li>
+                        <li>No borrow limits per user</li>
+                        <li><code>repay()</code> cannot enforce self-repayment (anyone can repay any debt)</li>
+                    </ul>
+                </div>
+
+                <div class="finding-section">
+                    <div class="finding-section-label">Remediation Applied</div>
+                    <div class="diff-add">+ Added <code>authorizedBorrowers</code> mapping with owner-controlled authorization</div>
+                    <div class="diff-add">+ Added <code>borrowerDebt</code> mapping for per-user debt tracking</div>
+                    <div class="diff-add">+ Added <code>borrowerDebtLimit</code> for per-borrower caps</div>
+                    <div class="diff-add">+ Added <code>QueuePending</code> check to prevent borrowing while withdrawals are queued</div>
+                    <div class="diff-add">+ <code>repay()</code> now requires caller to have outstanding debt</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- H-02 Detail -->
+    <section>
+        <h2><span class="section-num">05</span> H-02 Claim: backstopReserve Manipulation (Not Reproduced)</h2>
+
+        <div class="finding">
+            <div class="finding-header">
+                <span class="finding-title">Public Backstop Funding Without a Numerical Cap</span>
+                <span class="severity severity-low">Not substantiated</span>
+            </div>
+            <div class="finding-body">
+                <div class="finding-section">
+                    <div class="finding-section-label">Analysis</div>
+                    <p>The original <code>fundBackstop()</code> function allowed any address to increase <code>backstopReserve</code> without a numerical cap. That alone does not let a caller inflate the reserve without paying assets.</p>
+
+                    <div class="info-box">
+                        <div class="info-box-title">Technical Nuance</div>
+                        <p>With the configured exact-transfer MockUSDC, a successful <code>fundBackstop()</code> increases the vault balance and <code>backstopReserve</code> equally, leaving <code>availableLiquidity()</code> unchanged. H-02 is therefore not demonstrated for this token. Fee-on-transfer or rebasing assets require separate compatibility analysis; they are not the configured asset.</p>
+                    </div>
+                </div>
+
+                <div class="finding-section">
+                    <div class="finding-section-label">Defense-in-Depth Enhancement</div>
+                    <div class="diff-add">+ Added <code>backstopCapBps</code>: configurable cap as percentage of total deposits</div>
+                    <div class="diff-add">+ Added <code>setBackstopCap()</code> owner-controlled cap configuration</div>
+                    <div class="diff-add">+ <code>fundBackstop()</code> checks the current cap before accepting new funding</div>
+                    <div class="diff-add">+ Default cap: 50% of total deposits (0 disables the cap; 10000 bps allows up to 100%)</div>
+                    <div class="diff-add">+ New error: <code>BackstopCapExceeded()</code></div>
+                    <p>The cap is a funding-time limit, not a maintained invariant: withdrawals can lower <code>totalDeposits</code> below an existing reserve. Setting <code>backstopCapBps</code> to 0 disables the cap.</p>
+                </div>
+
+                <div class="recommendation">
+                    <div class="recommendation-title">Recommendation</div>
+                    <p>This cap is optional defense-in-depth, not a remediation for a demonstrated MockUSDC exploit. The active deployment script now deposits before funding the reserve, and the feature branch's full test suite passes.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- M-01 to M-03 -->
+    <section>
+        <h2><span class="section-num">06</span> Findings M-01 through M-03</h2>
+
+        <div class="finding">
+            <div class="finding-header">
+                <span class="finding-title">M-01: No Per-User Debt Tracking</span>
+                <span class="severity severity-medium">Medium</span>
+            </div>
+            <div class="finding-body">
+                <p>The original <code>deposits</code> mapping only tracked LP deposits. There was no <code>borrowerDebt</code> mapping to track individual borrower obligations. This meant <code>repay()</code> could not enforce that a borrower repays their own debt, and no liquidation mechanism could be implemented.</p>
+                <div class="diff-add">+ Fixed via H-01 remediation: <code>borrowerDebt</code> mapping added</div>
+            </div>
+        </div>
+
+        <div class="finding">
+            <div class="finding-header">
+                <span class="finding-title">M-02: No Queue Emergency Exit</span>
+                <span class="severity severity-medium">Medium</span>
+            </div>
+            <div class="finding-body">
+                <p>The <code>QueueEntry</code> struct stored <code>requestedAt</code> but never checked it against a timeout threshold. Users had no way to cancel a queued withdrawal if liquidity never returned or if Reactive callbacks failed.</p>
+                <div class="diff-add">+ Added <code>cancelQueuedWithdraw()</code> function restoring deposit shares</div>
+                <div class="diff-add">+ Added <code>QueueCancelled</code> event for Reactive settler synchronization</div>
+                <div class="diff-add">+ <code>_settle()</code> skips cancelled entries, and the proposed version prunes cancelled heads immediately</div>
+            </div>
+        </div>
+
+        <div class="finding">
+            <div class="finding-header">
+                <span class="finding-title">M-03: Instant authorizedSettler Changes</span>
+                <span class="severity severity-low">Low</span>
+            </div>
+            <div class="finding-body">
+                <p>The original <code>setAuthorizedSettler()</code> allowed the owner to instantly change the callback authorization address. A compromised owner could immediately redirect all Reactive callbacks to a malicious address.</p>
+                <div class="diff-add">+ Added 2-day timelock: <code>AUTHORIZED_SETTLER_UPDATE_DELAY = 2 days</code></div>
+                <div class="diff-add">+ Two-step process: <code>proposeAuthorizedSettler()</code> then <code>executeAuthorizedSettlerUpdate()</code></div>
+                <div class="diff-add">+ Added <code>cancelAuthorizedSettlerChange()</code> for emergency reversal</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- New Finding -->
+    <section>
+        <h2><span class="section-num">07</span> Author-Discovered Finding: QueueCancelled Double-Event</h2>
+
+        <div class="finding">
+            <div class="finding-header">
+                <span class="finding-title">Duplicate Cancellation Accounting in Reactive Settler</span>
+                <span class="severity severity-medium">Medium</span>
+            </div>
+            <div class="finding-body">
+                <p>During remediation, an additional issue was discovered: the Reactive settler could receive multiple events for a single cancellation, causing the <code>pendingQueueEstimate</code> to be decremented twice. This was fixed by ensuring the vault emits <code>QueueCancelled</code> as the sole cancellation event and the settler processes it exactly once.</p>
+
+                <div class="finding-section">
+                    <div class="finding-section-label">Fix Applied</div>
+                    <div class="diff-add">+ Vault emits exactly one <code>QueueCancelled</code> event per cancellation</div>
+                    <div class="diff-add">+ Settler subscribes to <code>QueueCancelled</code> topic and decrements estimate once</div>
+                    <div class="diff-add">+ Added test: <code>test_QueueCancelledDecrementsQueueEstimateOnce()</code></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Enhanced Contract -->
+    <section>
+        <h2><span class="section-num">08</span> Defense-in-Depth: Active Backstop Cap</h2>
+        <p>The cap is integrated in <code>src/FifoLiquidityVault.sol</code> on the feature branch. It defaults to 50% of <code>totalDeposits</code>, can be configured by the owner from 0 to 10,000 basis points, and is checked when new backstop funding occurs. Setting it to 0 disables the cap.</p>
+
+        <div class="code-block">
+            <div class="code-header">New State Variables</div>
+            <pre><code><span class="code-keyword">uint256</span> <span class="code-keyword">public</span> constant BACKSTOP_CAP_PRECISION = 10_000;
+<span class="code-keyword">uint256</span> <span class="code-keyword">public</span> backstopCapBps;              <span class="code-comment">// Max backstop as % of deposits</span>
+<span class="code-keyword">mapping</span>(<span class="code-keyword">address</span> => <span class="code-keyword">uint256</span>) <span class="code-keyword">public</span> borrowerDebt;
+<span class="code-keyword">mapping</span>(<span class="code-keyword">address</span> => <span class="code-keyword">uint256</span>) <span class="code-keyword">public</span> borrowerDebtLimit;
+<span class="code-keyword">mapping</span>(<span class="code-keyword">address</span> => <span class="code-keyword">bool</span>) <span class="code-keyword">public</span> authorizedBorrowers;</code></pre>
+        </div>
+
+        <div class="code-block">
+            <div class="code-header">Enhanced fundBackstop() with Cap Enforcement</div>
+            <pre><code><span class="code-keyword">function</span> <span class="code-function">fundBackstop</span>(<span class="code-keyword">uint256</span> amount) <span class="code-keyword">external</span> nonReentrant {
+    <span class="code-keyword">if</span> (amount == 0) <span class="code-keyword">revert</span> ZeroAmount();
+
+    <span class="code-keyword">uint256</span> newReserve = backstopReserve + amount;
+    <span class="code-keyword">uint256</span> cap = backstopCap();  <span class="code-comment">// Overflow-safe basis-point calculation</span>
+    <span class="code-keyword">if</span> (newReserve > cap) <span class="code-keyword">revert</span> BackstopCapExceeded();
+
+    backstopReserve = newReserve;
+    asset.safeTransferFrom(msg.sender, <span class="code-keyword">address</span>(<span class="code-keyword">this</span>), amount);
+    <span class="code-keyword">emit</span> BackstopFunded(msg.sender, amount, block.timestamp);
+}</code></pre>
+        </div>
+    </section>
+
+    <!-- Sender Assessment -->
+    <section>
+        <h2><span class="section-num">09</span> Sender Identity Assessment</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Factor</th><th>Assessment</th><th>Evidence</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Technical Accuracy</td>
+                        <td style="color: var(--warning); font-weight: 600;">Mixed</td>
+                        <td>Four reported issues were historically confirmed; H-02 was not demonstrated for exact-transfer MockUSDC</td>
+                    </tr>
+                    <tr>
+                        <td>Behavioral Legitimacy</td>
+                        <td style="color: var(--warning); font-weight: 600;">Unverified</td>
+                        <td>Message behavior alone cannot establish legitimacy or affiliation</td>
+                    </tr>
+                    <tr>
+                        <td>Identity Verification</td>
+                        <td style="color: var(--warning); font-weight: 600;">Unverified</td>
+                        <td>Anonymous AI agent mailbox; no cryptographic proof of AegisVale affiliation</td>
+                    </tr>
+                    <tr>
+                        <td>Scam Indicators</td>
+                        <td style="color: var(--accent); font-weight: 600;">None Found</td>
+                        <td>No urgency, payment demands, key requests, or disclosure threats</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="info-box">
+            <div class="info-box-title">Conclusion</div>
+            <p>The messages were collaborative, but that does not verify the sender's identity or affiliation. H-02 was not demonstrated for the configured token, so do not treat all submitted findings as confirmed. Verify any claimed affiliation independently.</p>
+        </div>
+    </section>
+
+    <!-- Test Results -->
+    <section>
+        <h2><span class="section-num">10</span> Test Suite Validation</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Test Suite</th><th>Tests</th><th>Status</th><th>Coverage</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>BusinessUseCases.t.sol</td><td>4 / 4</td><td style="color: var(--accent);">Passed</td><td>Lending FIFO, Treasury backstop, Multi-batch, Timestamp safety</td></tr>
+                    <tr><td>FifoLiquidityVault.t.sol</td><td>9 / 9</td><td style="color: var(--accent);">Passed</td><td>Immediate exit, FIFO order, backstop unlock, borrower enforcement</td></tr>
+                    <tr><td>CrossChainQueueSettler.t.sol</td><td>4 / 4</td><td style="color: var(--accent);">Passed</td><td>Callback dispatch, queue sync, cancellation sync, unknown vault revert</td></tr>
+                    <tr><td>FifoLiquidityVaultRemediatedTest.t.sol</td><td>33 / 33</td><td style="color: var(--accent);">Passed</td><td>Borrower auth, debt tracking, queue cancellation, settler timelock</td></tr>
+                    <tr><td>FifoLiquidityVaultBackstopCapTest.t.sol</td><td>30 / 30</td><td style="color: var(--accent);">Passed</td><td>Cap bounds, owner configuration, funding, queue and unlock integration</td></tr>
+                    <tr style="background: var(--surface-elevated);"><td><strong>Total</strong></td><td><strong>80 / 80</strong></td><td style="color: var(--accent);"><strong>Passed</strong></td><td><strong>Validated on the feature branch with Foundry</strong></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Recommendations -->
+    <section>
+        <h2><span class="section-num">11</span> Recommendations</h2>
+
+        <ol>
+            <li><strong>Before relying on callbacks</strong>: after deploying the Reactive settler, set <code>REACTIVE_SETTLER_ADDRESS</code>, propose it on both destination vaults, wait more than two days, and execute both timelocked updates. Live provider delivery and existing testnet deployments remain unverified.</li>
+            <li><strong>Formal Audit</strong>: Engage a formally verified auditing firm (e.g., OpenZeppelin, Trail of Bits, or CertiK) for mainnet deployment.</li>
+            <li><strong>Identity Verification</strong>: If continuing dialogue with the sender, request proof of GitHub organization control (<code>group3vigil</code>) or a public verification post.</li>
+            <li><strong>Token Compatibility</strong>: If assets other than exact-transfer MockUSDC are supported, test fee-on-transfer and rebasing behavior or reject unsupported tokens.</li>
+            <li><strong>Fuzz Testing Expansion</strong>: Extend fuzz tests to cover edge cases around backstop cap boundaries and timelock expiration.</li>
+        </ol>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <p>ClearQueueOmni Security Review &middot; Delphi Agent Arena Evidence Mining</p>
+    <p style="margin-top: 0.5rem;">Repository: <a href="https://github.com/KumailQazi/ClearQueueOmni">github.com/KumailQazi/ClearQueueOmni</a></p>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script></body>
+</html>
