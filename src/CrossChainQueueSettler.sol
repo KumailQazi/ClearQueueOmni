@@ -18,6 +18,8 @@ contract CrossChainQueueSettler is AbstractReactive {
     uint256 public constant TOPIC_DEPOSIT = uint256(keccak256("Deposit(address,uint256,uint256)"));
     uint256 public constant TOPIC_LIQUIDITY_ADDED = uint256(keccak256("LiquidityAdded(address,uint256,uint256)"));
     uint256 public constant TOPIC_WITHDRAW_QUEUED = uint256(keccak256("WithdrawQueued(uint256,address,uint256,uint256)"));
+    uint256 public constant TOPIC_WITHDRAW_CANCELLED = uint256(keccak256("WithdrawCancelled(uint256,address,uint256,uint256)"));
+    uint256 public constant TOPIC_QUEUE_CANCELLED = uint256(keccak256("QueueCancelled(uint256,address,uint256,uint256)"));
     uint256 public constant TOPIC_BATCH_SETTLED = uint256(keccak256("BatchSettled(uint256,uint256,uint256)"));
 
     uint256 public immutable baseChainId;
@@ -55,11 +57,13 @@ contract CrossChainQueueSettler is AbstractReactive {
     }
 
     function _subscribeVault(uint256 chainId, address vault) internal {
-        uint256[5] memory topics = [
+        uint256[7] memory topics = [
             TOPIC_REPAY,
             TOPIC_DEPOSIT,
             TOPIC_LIQUIDITY_ADDED,
             TOPIC_WITHDRAW_QUEUED,
+            TOPIC_WITHDRAW_CANCELLED,
+            TOPIC_QUEUE_CANCELLED,
             TOPIC_BATCH_SETTLED
         ];
         for (uint256 i = 0; i < topics.length; i++) {
@@ -97,6 +101,15 @@ contract CrossChainQueueSettler is AbstractReactive {
                     DEFAULT_BATCH
                 );
                 _requestCallback(chainId, vault, payload);
+            }
+            return;
+        }
+
+        if (topic0 == TOPIC_WITHDRAW_CANCELLED || topic0 == TOPIC_QUEUE_CANCELLED) {
+            uint256 remaining = pendingQueueEstimate[chainId];
+            pendingQueueEstimate[chainId] = remaining > 0 ? remaining - 1 : 0;
+            if (pendingQueueEstimate[chainId] > 0) {
+                _dispatchSettle(chainId, vault);
             }
             return;
         }

@@ -31,6 +31,8 @@ contract BusinessUseCasesTest is Test {
         usdc = new MockUSDC(owner);
         baseVault = new FifoLiquidityVault(address(usdc), callbackProxy, owner, owner);
         unichainVault = new FifoLiquidityVault(address(usdc), callbackProxy, owner, owner);
+        baseVault.setBorrowerLimit(borrower, 1_000_000e6);
+        unichainVault.setBorrowerLimit(borrower, 1_000_000e6);
         settler = new CrossChainQueueSettler(
             BASE_SEPOLIA,
             address(baseVault),

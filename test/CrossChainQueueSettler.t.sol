@@ -61,6 +61,44 @@ contract CrossChainQueueSettlerTest is Test {
         assertEq(settler.callbacksDispatched(BASE_SEPOLIA), 2);
     }
 
+    function test_WithdrawCancelledDecrementsQueueEstimate() public {
+        IReactive.LogRecord memory queuedLog = IReactive.LogRecord({
+            chainId: BASE_SEPOLIA,
+            contractAddress: baseVault,
+            topic0: settler.TOPIC_WITHDRAW_QUEUED(),
+            topic1: 0,
+            topic2: uint256(uint160(makeAddr("alice"))),
+            topic3: 0,
+            data: abi.encode(uint256(500e6), block.timestamp),
+            blockNumber: 100,
+            opCode: 0,
+            blockHash: 0,
+            txHash: 0,
+            logIndex: 0
+        });
+        vm.prank(SYSTEM);
+        settler.react(queuedLog);
+
+        IReactive.LogRecord memory cancelledLog = IReactive.LogRecord({
+            chainId: BASE_SEPOLIA,
+            contractAddress: baseVault,
+            topic0: settler.TOPIC_WITHDRAW_CANCELLED(),
+            topic1: 0,
+            topic2: uint256(uint160(makeAddr("alice"))),
+            topic3: 0,
+            data: abi.encode(uint256(500e6), block.timestamp),
+            blockNumber: 101,
+            opCode: 0,
+            blockHash: 0,
+            txHash: 0,
+            logIndex: 0
+        });
+        vm.prank(SYSTEM);
+        settler.react(cancelledLog);
+
+        assertEq(settler.pendingQueueEstimate(BASE_SEPOLIA), 0);
+    }
+
     function test_BatchSettledSyncsQueueEstimateAndAvoidsExtraCallbacks() public {
         IReactive.LogRecord memory batchDoneLog = IReactive.LogRecord({
             chainId: BASE_SEPOLIA,

@@ -34,6 +34,9 @@ contract FifoLiquidityVaultTest is Test {
         vm.prank(borrower);
         usdc.approve(address(vault), type(uint256).max);
         usdc.approve(address(vault), type(uint256).max);
+
+        vault.setBorrowerLimit(borrower, 50_000e6);
+        vault.setBorrowerLimit(owner, 50_000e6);
     }
 
     function test_ImmediateWithdrawWhenLiquidAndQueueEmpty() public {
@@ -134,6 +137,61 @@ contract FifoLiquidityVaultTest is Test {
         vm.prank(callbackProxy);
         vm.expectRevert(FifoLiquidityVault.UnauthorizedSettler.selector);
         vault.settleQueue(alice, 5);
+    }
+
+    function test_BorrowerAccessAndDebtAreEnforced() public {
+        address unauthorized = makeAddr("unauthorized");
+
+        vm.prank(unauthorized);
+        vm.expectRevert(FifoLiquidityVault.UnauthorizedBorrower.selector);
+        vault.borrow(1e6);
+
+        vm.prank(alice);
+        vault.deposit(ONE_K);
+        vm.prank(borrower);
+        vault.borrow(ONE_K);
+
+        assertEq(vault.borrowerDebt(borrower), ONE_K);
+        assertEq(vault.totalBorrowed(), ONE_K);
+
+        vm.prank(alice);
+        vm.expectRevert(FifoLiquidityVault.NoDebtToRepay.selector);
+        vault.repay(1e6);
+    }
+
+    function test_CancelQueuedWithdrawalRestoresDeposit() public {
+        vm.prank(alice);
+        vault.deposit(ONE_K);
+        vm.prank(borrower);
+        vault.borrow(ONE_K);
+
+        vm.prank(alice);
+        uint256 queueId = vault.requestWithdraw(ONE_K);
+        assertEq(vault.pendingQueueCount(), 1);
+
+        vm.prank(alice);
+        vault.cancelWithdraw(queueId);
+
+        assertEq(vault.pendingQueueCount(), 0);
+        assertEq(vault.totalQueued(), 0);
+        assertEq(vault.deposits(alice), ONE_K);
+    }
+
+    function test_AuthorizedSettlerChangeUsesTimelock() public {
+        address newSettler = makeAddr("newSettler");
+
+        vault.setAuthorizedSettler(newSettler);
+        assertEq(vault.pendingAuthorizedSettler(), newSettler);
+        assertEq(vault.authorizedSettler(), owner);
+
+        vm.expectRevert(FifoLiquidityVault.TimelockNotExpired.selector);
+        vault.executeAuthorizedSettlerUpdate();
+
+        vm.warp(block.timestamp + vault.AUTHORIZED_SETTLER_UPDATE_DELAY() + 1);
+        vault.executeAuthorizedSettlerUpdate();
+
+        assertEq(vault.authorizedSettler(), newSettler);
+        assertEq(vault.pendingAuthorizedSettler(), address(0));
     }
 
     function testFuzz_FifoConservation(uint96 depositAmt, uint96 borrowAmt, uint96 repayAmt) public {

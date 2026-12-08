@@ -1,0 +1,67 @@
+Compiling 3 files with Solc 0.8.29
+Solc 0.8.29 finished in 3.30s
+Compiler run successful!
+
+Ran 4 tests for test/CrossChainQueueSettler.t.sol:CrossChainQueueSettlerTest
+[PASS] test_BatchSettledSyncsQueueEstimateAndAvoidsExtraCallbacks() (gas: 154381)
+[PASS] test_ReactOnWithdrawQueuedAndRepayDispatchesCallbacks() (gas: 156295)
+[PASS] test_RevertUnknownOriginVault() (gas: 46836)
+[PASS] test_WithdrawCancelledDecrementsQueueEstimate() (gas: 136328)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 3.06ms (2.63ms CPU time)
+
+Ran 4 tests for test/BusinessUseCases.t.sol:BusinessUseCasesTest
+[PASS] test_UC1_Lending100PercentUtilizationFifo() (gas: 1404844)
+[PASS] test_UC2_CrossChainTreasuryT0Backstop() (gas: 905288)
+[PASS] test_UC3_SolverMultiBatchSettlement() (gas: 8863288)
+[PASS] test_UC4_BaseSepolia200msTimestampOrdering() (gas: 837129)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 32.10ms (13.08ms CPU time)
+
+Ran 33 tests for test/FifoLiquidityVaultRemediatedTest.t.sol:FifoLiquidityVaultRemediatedTest
+[PASS] testBorrow_ExceedsAvailableLiquidity_Reverts() (gas: 338320)
+[PASS] testBorrow_ExceedsPerBorrowerLimit_Reverts() (gas: 328252)
+[PASS] testBorrow_MultipleBorrowers_TrackedIndependently() (gas: 616379)
+[PASS] testBorrow_WhileQueuePending_Reverts() (gas: 635327)
+[PASS] testBorrow_WithAuthorization_WithinLimit_Succeeds() (gas: 423383)
+[PASS] testBorrow_WithoutAuthorization_Reverts() (gas: 200747)
+[PASS] testCancelAuthorizedSettlerChange_ByOwner_Succeeds() (gas: 162837)
+[PASS] testCancelAuthorizedSettlerChange_EmitsEvent() (gas: 144617)
+[PASS] testCancelAuthorizedSettlerChange_NonOwner_Reverts() (gas: 135688)
+[PASS] testCancelQueuedWithdraw_AlreadySettled_Reverts() (gas: 817005)
+[PASS] testCancelQueuedWithdraw_DecreasesTotalQueued() (gas: 948082)
+[PASS] testCancelQueuedWithdraw_EmitsQueueCancelled() (gas: 663593)
+[PASS] testCancelQueuedWithdraw_NonExistentQueue_Reverts() (gas: 39545)
+[PASS] testCancelQueuedWithdraw_NonOwner_Reverts() (gas: 623245)
+[PASS] testCancelQueuedWithdraw_PartiallyFilled_RestoresRemaining() (gas: 790246)
+[PASS] testCancelQueuedWithdraw_RestoresFullDepositShare() (gas: 726224)
+[PASS] testCancelQueuedWithdraw_UpdatesQueueCountForSettler() (gas: 947962)
+[PASS] testExecuteAuthorizedSettlerChange_AfterTimelock_Succeeds() (gas: 167652)
+[PASS] testExecuteAuthorizedSettlerChange_BeforeTimelock_Reverts() (gas: 137718)
+[PASS] testExecuteAuthorizedSettlerChange_EmitsEvent() (gas: 149355)
+[PASS] testExecuteAuthorizedSettlerChange_ExactlyAtTimelockBoundary_Reverts() (gas: 138230)
+[PASS] testExecute_AfterCancellation_Reverts() (gas: 170186)
+[PASS] testExecute_WithoutProposal_Reverts() (gas: 36403)
+[PASS] testFuzz_BorrowWithinLimit(uint256) (runs: 256, μ: 394479, ~: 394776)
+[PASS] testProposeAuthorizedSettler_EmitsEvent() (gas: 110352)
+[PASS] testProposeAuthorizedSettler_NonOwner_Reverts() (gas: 37260)
+[PASS] testProposeAuthorizedSettler_SetsPendingAndTimestamp() (gas: 121011)
+[PASS] testProposeSameSettlerAsCurrent_Reverts() (gas: 39023)
+[PASS] testRemoveAuthorizedBorrower_PreventsFurtherBorrows() (gas: 455654)
+[PASS] testRepay_ByBorrower_ReducesOwnDebt() (gas: 502670)
+[PASS] testRepay_ByNonBorrower_WithZeroDebt_Reverts() (gas: 470461)
+[PASS] testRepay_MoreThanOwnDebt_CapsAtDebt() (gas: 498173)
+[PASS] testTimelock_CannotBeBypassedByOwnership() (gas: 137698)
+Suite result: ok. 33 passed; 0 failed; 0 skipped; finished in 40.39ms (40.64ms CPU time)
+
+Ran 9 tests for test/FifoLiquidityVault.t.sol:FifoLiquidityVaultTest
+[PASS] testFuzz_FifoConservation(uint96,uint96,uint96) (runs: 256, μ: 647092, ~: 646779)
+[PASS] test_AuthorizedSettlerChangeUsesTimelock() (gas: 210760)
+[PASS] test_BackstopUnlockAndSettle() (gas: 623505)
+[PASS] test_BorrowerAccessAndDebtAreEnforced() (gas: 296127)
+[PASS] test_CancelQueuedWithdrawalRestoresDeposit() (gas: 539711)
+[PASS] test_ImmediateWithdrawWhenLiquidAndQueueEmpty() (gas: 195998)
+[PASS] test_RevertUnauthorizedCallbackSender() (gas: 35128)
+[PASS] test_RevertWrongRvmId() (gas: 42186)
+[PASS] test_StrictFifoOrderAndPartialFill() (gas: 1071161)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 41.24ms (42.74ms CPU time)
+
+Ran 4 test suites in 42.81ms (116.79ms CPU time): 50 tests passed, 0 failed, 0 skipped (50 total tests)

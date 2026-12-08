@@ -39,3 +39,13 @@ and any audit report they offered were not independently verified.
 - Focused Foundry tests were not run because `forge` was unavailable in the
   review environment.
 - No exploit was attempted; the email states that none was attempted.
+
+## Remediation status
+
+- Borrowing is now owner-authorized with a per-borrower debt limit and
+  borrower-specific debt tracking. Borrowing is blocked while a FIFO queue has
+  pending entries.
+- Users can cancel an outstanding withdrawal; cancellation restores the
+  remaining deposit share and updates the Reactive settler's queue estimate.
+- Authorized-settler changes now use a two-day proposal/acceptance timelock
+  and can be cancelled by the owner before execution.

@@ -28,13 +28,23 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     uint256 public totalDeposits;
     uint256 public totalBorrowed;
     uint256 public totalQueued;
+    uint256 public queuedEntries;
     uint256 public backstopReserve;
+    uint256 public constant TIMELOCK_DURATION = 2 days;
 
     uint256 public head;
     uint256 public tail;
     address public authorizedSettler;
+    address public pendingAuthorizedSettler;
+    uint256 public authorizedSettlerUpdateTime;
+    uint256 public authorizedSettlerChangeProposalTime;
+    uint256 public constant AUTHORIZED_SETTLER_UPDATE_DELAY = 2 days;
     mapping(uint256 => QueueEntry) public queue;
     mapping(address => uint256) public deposits;
+    mapping(address => uint256) public borrowLimits;
+    mapping(address => uint256) public borrowerDebtLimit;
+    mapping(address => uint256) public borrowerDebt;
+    mapping(address => bool) public authorizedBorrowers;
 
     event Deposit(address indexed user, uint256 amount, uint256 timestamp);
     event Borrow(address indexed borrower, uint256 amount, uint256 timestamp);
@@ -44,6 +54,15 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     event BackstopUnlocked(uint256 amount, uint256 timestamp);
     event WithdrawImmediate(address indexed user, uint256 amount, uint256 timestamp);
     event WithdrawQueued(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
+    event WithdrawCancelled(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
+    event QueueCancelled(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
+    event BorrowerLimitUpdated(address indexed borrower, uint256 limit, uint256 timestamp);
+    event AuthorizedSettlerUpdateProposed(address indexed settler, uint256 executableAt, uint256 timestamp);
+    event AuthorizedSettlerUpdated(address indexed settler, uint256 timestamp);
+    event AuthorizedSettlerUpdateCancelled(address indexed settler, uint256 timestamp);
+    event AuthorizedSettlerProposed(address indexed settler, uint256 proposalTime);
+    event AuthorizedSettlerChanged(address indexed settler, uint256 timestamp);
+    event AuthorizedSettlerChangeCancelled(address indexed settler, uint256 timestamp);
     event QueueSettled(
         uint256 indexed queueId,
         address indexed user,
@@ -58,6 +77,22 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     error InsufficientLiquidity();
     error InvalidBatchSize();
     error UnauthorizedSettler();
+    error UnauthorizedBorrower();
+    error BorrowLimitExceeded();
+    error InsufficientDebt();
+    error InvalidQueueEntry();
+    error SettlerUpdatePending();
+    error SettlerUpdateNotReady();
+    error NoSettlerUpdatePending();
+    error InvalidSettler();
+    error QueuePending();
+    error Unauthorized();
+    error AlreadySettled();
+    error InvalidQueueId();
+    error NoDebtToRepay();
+    error TimelockNotExpired();
+    error NoPendingSettlerChange();
+    error SameSettler();
 
     constructor(
         address _asset,
@@ -70,7 +105,73 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     }
 
     function setAuthorizedSettler(address _settler) external onlyOwner {
-        authorizedSettler = _settler;
+        proposeAuthorizedSettler(_settler);
+    }
+
+    function executeAuthorizedSettlerUpdate() external onlyOwner {
+        executeAuthorizedSettlerChange();
+    }
+
+    function cancelAuthorizedSettlerUpdate() external onlyOwner {
+        cancelAuthorizedSettlerChange();
+    }
+
+    function proposeAuthorizedSettler(address _settler) public onlyOwner {
+        if (_settler == address(0)) revert InvalidSettler();
+        if (_settler == authorizedSettler) revert SameSettler();
+        if (pendingAuthorizedSettler != address(0)) revert SettlerUpdatePending();
+        pendingAuthorizedSettler = _settler;
+        authorizedSettlerChangeProposalTime = block.timestamp;
+        authorizedSettlerUpdateTime = block.timestamp + TIMELOCK_DURATION;
+        emit AuthorizedSettlerProposed(_settler, block.timestamp);
+        emit AuthorizedSettlerUpdateProposed(_settler, authorizedSettlerUpdateTime, block.timestamp);
+    }
+
+    function executeAuthorizedSettlerChange() public onlyOwner {
+        if (pendingAuthorizedSettler == address(0)) revert NoPendingSettlerChange();
+        if (block.timestamp <= authorizedSettlerChangeProposalTime + TIMELOCK_DURATION) {
+            revert TimelockNotExpired();
+        }
+        address newSettler = pendingAuthorizedSettler;
+        authorizedSettler = newSettler;
+        pendingAuthorizedSettler = address(0);
+        authorizedSettlerChangeProposalTime = 0;
+        authorizedSettlerUpdateTime = 0;
+        emit AuthorizedSettlerChanged(newSettler, block.timestamp);
+        emit AuthorizedSettlerUpdated(newSettler, block.timestamp);
+    }
+
+    function cancelAuthorizedSettlerChange() public onlyOwner {
+        if (pendingAuthorizedSettler == address(0)) revert NoPendingSettlerChange();
+        address cancelledSettler = pendingAuthorizedSettler;
+        pendingAuthorizedSettler = address(0);
+        authorizedSettlerChangeProposalTime = 0;
+        authorizedSettlerUpdateTime = 0;
+        emit AuthorizedSettlerChangeCancelled(cancelledSettler, block.timestamp);
+        emit AuthorizedSettlerUpdateCancelled(cancelledSettler, block.timestamp);
+    }
+
+    function setBorrowerLimit(address borrower, uint256 limit) public onlyOwner {
+        if (borrower == address(0)) revert UnauthorizedBorrower();
+        if (borrowerDebt[borrower] > limit) revert BorrowLimitExceeded();
+        borrowLimits[borrower] = limit;
+        borrowerDebtLimit[borrower] = limit;
+        emit BorrowerLimitUpdated(borrower, limit, block.timestamp);
+    }
+
+    function addAuthorizedBorrower(address borrower) external onlyOwner {
+        if (borrower == address(0)) revert UnauthorizedBorrower();
+        authorizedBorrowers[borrower] = true;
+    }
+
+    function removeAuthorizedBorrower(address borrower) external onlyOwner {
+        authorizedBorrowers[borrower] = false;
+        borrowLimits[borrower] = 0;
+        borrowerDebtLimit[borrower] = 0;
+    }
+
+    function setBorrowerDebtLimit(address borrower, uint256 limit) external onlyOwner {
+        setBorrowerLimit(borrower, limit);
     }
 
     function coverDebt() external {
@@ -84,7 +185,7 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     }
 
     function pendingQueueCount() external view returns (uint256) {
-        return tail - head;
+        return queuedEntries;
     }
 
     function deposit(uint256 amount) external nonReentrant {
@@ -97,7 +198,15 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
 
     function borrow(uint256 amount) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
+        if (!authorizedBorrowers[msg.sender] && borrowLimits[msg.sender] == 0) revert UnauthorizedBorrower();
+        if (head != tail) revert QueuePending();
+        uint256 limit = authorizedBorrowers[msg.sender] ? borrowerDebtLimit[msg.sender] : borrowLimits[msg.sender];
+        if (limit == 0) revert UnauthorizedBorrower();
+        if (amount > limit || borrowerDebt[msg.sender] > limit - amount) {
+            revert BorrowLimitExceeded();
+        }
         if (amount > availableLiquidity()) revert InsufficientLiquidity();
+        borrowerDebt[msg.sender] += amount;
         totalBorrowed += amount;
         asset.safeTransfer(msg.sender, amount);
         emit Borrow(msg.sender, amount, block.timestamp);
@@ -105,7 +214,10 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
 
     function repay(uint256 amount) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
-        uint256 repaid = amount > totalBorrowed ? totalBorrowed : amount;
+        uint256 borrowerOwed = borrowerDebt[msg.sender];
+        if (borrowerOwed == 0) revert NoDebtToRepay();
+        uint256 repaid = amount > borrowerOwed ? borrowerOwed : amount;
+        borrowerDebt[msg.sender] -= repaid;
         totalBorrowed -= repaid;
         asset.safeTransferFrom(msg.sender, address(this), repaid);
         emit Repay(msg.sender, repaid, block.timestamp);
@@ -151,8 +263,46 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
         });
         tail = queueId + 1;
         totalQueued += amount;
+        queuedEntries += 1;
 
         emit WithdrawQueued(queueId, msg.sender, amount, block.timestamp);
+    }
+
+    function cancelWithdraw(uint256 queueId) external nonReentrant {
+        QueueEntry storage entry = queue[queueId];
+        if (entry.user != msg.sender || entry.remaining == 0) revert InvalidQueueEntry();
+
+        uint256 cancelledAmount = entry.remaining;
+        entry.remaining = 0;
+        entry.amount = 0;
+        deposits[msg.sender] += cancelledAmount;
+        totalDeposits += cancelledAmount;
+        totalQueued -= cancelledAmount;
+        queuedEntries -= 1;
+
+        _pruneCancelledHead();
+        emit WithdrawCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
+        emit QueueCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
+    }
+
+    function cancelQueuedWithdraw(uint256 queueId) external nonReentrant {
+        if (queueId >= tail) revert InvalidQueueId();
+        QueueEntry storage entry = queue[queueId];
+        if (entry.user == address(0)) revert InvalidQueueId();
+        if (entry.user != msg.sender) revert Unauthorized();
+        if (entry.remaining == 0) revert AlreadySettled();
+
+        uint256 cancelledAmount = entry.remaining;
+        entry.remaining = 0;
+        entry.amount = 0;
+        deposits[msg.sender] += cancelledAmount;
+        totalDeposits += cancelledAmount;
+        totalQueued -= cancelledAmount;
+        queuedEntries -= 1;
+
+        _pruneCancelledHead();
+        emit WithdrawCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
+        emit QueueCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
     }
 
     /// @notice Reactive Network callback: settles queued withdrawals in strict FIFO order.
@@ -190,10 +340,17 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
             QueueEntry storage entry = queue[currentHead];
             uint256 rem = entry.remaining;
 
+            if (rem == 0) {
+                currentHead += 1;
+                head = currentHead;
+                continue;
+            }
+
             if (avail >= rem) {
                 // Full settlement of head entry (CEI before transfer)
                 entry.remaining = 0;
                 totalQueued -= rem;
+                queuedEntries -= 1;
                 avail -= rem;
                 currentHead += 1;
                 head = currentHead;
@@ -216,7 +373,13 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
         }
 
         if (settledCount > 0) {
-            emit BatchSettled(settledCount, tail - head, block.timestamp);
+            emit BatchSettled(settledCount, queuedEntries, block.timestamp);
+        }
+    }
+
+    function _pruneCancelledHead() internal {
+        while (head < tail && queue[head].remaining == 0) {
+            head += 1;
         }
     }
 }

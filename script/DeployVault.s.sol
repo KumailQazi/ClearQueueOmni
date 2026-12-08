@@ -16,6 +16,7 @@ contract DeployVault is Script {
 
         MockUSDC usdc = new MockUSDC(deployer);
         FifoLiquidityVault vault = new FifoLiquidityVault(address(usdc), callbackProxy, deployer, deployer);
+        vault.setBorrowerLimit(deployer, 50_000e6);
 
         // Mint initial demo liquidity & fund JIT backstop reserve
         usdc.mint(deployer, 50_000e6);
