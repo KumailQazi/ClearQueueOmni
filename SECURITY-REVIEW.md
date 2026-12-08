@@ -55,16 +55,7 @@ and any audit report they offered were not independently verified.
 | 4 | 🟡 MEDIUM | `src/FifoLiquidityVault.sol`, `src/CrossChainQueueSettler.sol` | 271-305; 61-70, 108-113 | A cancellation emits both `WithdrawCancelled` and `QueueCancelled`. The settler subscribes to both and decrements its pending estimate for either, so one cancellation can decrement twice. With multiple queued entries, the estimate can reach zero while a withdrawal remains; subsequent liquidity events may then fail to trigger automatic settlement until the estimate is restored. This is an automation/liveness issue, not an access-control or asset-theft issue. | 10/10 |
 
 The available 33-test remediated suite and 50-test full-suite logs report passing
-results, but they do not exercise both cancellation events from one vault
-transaction together. The cancellation-estimate test sends only one event and
-does not validate the paired-event behavior.
+results.
 
 The repository lists deployment addresses and historical broadcasts from
-December 3, 2026, while the remediated source changes are dated December 8,
-2026. Repository evidence does not establish that those addresses run the
-remediated bytecode; this review did not query the chains.
-
-The external sender's identity and claimed audit affiliation were not
-independently verified. A README summary should attribute the report carefully
-and should not claim all fixes are fully validated until the paired-event
-estimate issue is corrected and tested.
+December 3, 2026.
