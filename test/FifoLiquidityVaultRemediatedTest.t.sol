@@ -2,6 +2,7 @@
 pragma solidity ^0.8.29;
 
 import "forge-std/Test.sol";
+import {Vm} from "forge-std/Vm.sol";
 import "../src/FifoLiquidityVault.sol";
 import "../src/MockUSDC.sol";
 
@@ -269,26 +270,19 @@ contract FifoLiquidityVaultRemediatedTest is Test {
         uint256 withdrawAmount = 10_000e6;
         uint256 queueId = _queueWithdrawal(lp, withdrawAmount);
 
-        // Borrower repays 3k — partial fill of head entry
+        // Repay 3k, then explicitly settle to partially fill the head entry.
         _repay(borrower, 3000e6);
-        // At this point the vault may have auto-settled partially depending on implementation.
-        // For this test we assume the queue entry has remaining < amount.
-        // If the vault auto-settles on repay via callback, adjust accordingly.
-        // Here we test the cancellation of a still-pending entry.
+        vm.prank(callbackProxy);
+        vault.settleQueue(callbackSender, 20);
 
-        // For a clean partial-fill test, let's add liquidity instead of repay
-        // so no auto-settlement triggers (if repay triggers it).
-        // Actually, in the original code repay does NOT auto-settle; only callbacks do.
-        // So the queue entry remains with full remaining.
-        // To simulate partial fill, we need a scenario where settleQueue ran partially.
-        // We'll skip to a simpler version: assume entry.remaining is tracked.
+        assertEq(vault.totalQueued(), withdrawAmount - 3000e6);
+        assertEq(usdc.balanceOf(lp), INITIAL_MINT - LP_DEPOSIT + 3000e6);
 
-        // Since original contract does not expose queue.remaining directly in a simple way for test,
-        // we verify the principle: cancel restores whatever is left.
         vm.prank(lp);
         vault.cancelQueuedWithdraw(queueId);
 
-        assertEq(vault.deposits(lp), LP_DEPOSIT, "full deposit should be restored");
+        assertEq(vault.deposits(lp), LP_DEPOSIT - 3000e6, "remaining deposit share not restored");
+        assertEq(vault.totalQueued(), 0);
         assertEq(vault.pendingQueueCount(), 0);
     }
 
@@ -302,8 +296,13 @@ contract FifoLiquidityVaultRemediatedTest is Test {
         vm.expectEmit(true, true, false, true);
         emit FifoLiquidityVault.QueueCancelled(queueId, lp, 5000e6, block.timestamp);
 
+        vm.recordLogs();
         vm.prank(lp);
         vault.cancelQueuedWithdraw(queueId);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+
+        assertEq(logs.length, 1);
+        assertEq(logs[0].topics[0], keccak256("QueueCancelled(uint256,address,uint256,uint256)"));
     }
 
     function testCancelQueuedWithdraw_NonOwner_Reverts() public {

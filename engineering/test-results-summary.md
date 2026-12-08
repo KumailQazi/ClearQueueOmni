@@ -2,6 +2,15 @@
 
 Date: 2026-12-08
 
+## Per-file counts
+
+| Test file | Passed | Failed |
+|---|---:|---:|
+| `test/BusinessUseCases.t.sol` | 4 | 0 |
+| `test/CrossChainQueueSettler.t.sol` | 4 | 0 |
+| `test/FifoLiquidityVault.t.sol` | 9 | 0 |
+| `test/FifoLiquidityVaultRemediatedTest.t.sol` | 33 | 0 |
+
 ## Downloaded remediation suite
 
 - File: `test/FifoLiquidityVaultRemediatedTest.t.sol`

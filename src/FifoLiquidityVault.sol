@@ -54,7 +54,6 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     event BackstopUnlocked(uint256 amount, uint256 timestamp);
     event WithdrawImmediate(address indexed user, uint256 amount, uint256 timestamp);
     event WithdrawQueued(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
-    event WithdrawCancelled(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
     event QueueCancelled(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
     event BorrowerLimitUpdated(address indexed borrower, uint256 limit, uint256 timestamp);
     event AuthorizedSettlerUpdateProposed(address indexed settler, uint256 executableAt, uint256 timestamp);
@@ -281,7 +280,6 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
         queuedEntries -= 1;
 
         _pruneCancelledHead();
-        emit WithdrawCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
         emit QueueCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
     }
 
@@ -301,7 +299,6 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
         queuedEntries -= 1;
 
         _pruneCancelledHead();
-        emit WithdrawCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
         emit QueueCancelled(queueId, msg.sender, cancelledAmount, block.timestamp);
     }
 

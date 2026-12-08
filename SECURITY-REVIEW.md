@@ -52,10 +52,12 @@ and any audit report they offered were not independently verified.
 
 | # | Severity | File | Lines | Finding | Confidence |
 |---|----------|------|-------|---------|------------|
-| 4 | 🟡 MEDIUM | `src/FifoLiquidityVault.sol`, `src/CrossChainQueueSettler.sol` | 271-305; 61-70, 108-113 | A cancellation emits both `WithdrawCancelled` and `QueueCancelled`. The settler subscribes to both and decrements its pending estimate for either, so one cancellation can decrement twice. With multiple queued entries, the estimate can reach zero while a withdrawal remains; subsequent liquidity events may then fail to trigger automatic settlement until the estimate is restored. This is an automation/liveness issue, not an access-control or asset-theft issue. | 10/10 |
+| 4 | 🟡 MEDIUM | `src/FifoLiquidityVault.sol`, `src/CrossChainQueueSettler.sol` | 271-305; 61-70, 108-113 | Originally, a cancellation emitted both `WithdrawCancelled` and `QueueCancelled`; the settler subscribed to both and could decrement its estimate twice for one cancellation, potentially delaying automatic settlement. This source-level automation/liveness issue is now fixed: cancellation emits only the canonical `QueueCancelled` event, which the settler handles once. | 10/10 |
 
-The available 33-test remediated suite and 50-test full-suite logs report passing
-results.
+The regression tests verify that cancelling one of two queued withdrawals
+decrements the settler estimate once, and that the vault emits only the
+canonical cancellation event. On December 8, 2026, Foundry reported 50/50
+tests passing across four suites; the focused remediated suite reported 33/33.
 
 The repository lists deployment addresses and historical broadcasts from
 December 3, 2026.

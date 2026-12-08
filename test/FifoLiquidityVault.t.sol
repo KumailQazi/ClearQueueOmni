@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {MockUSDC} from "../src/MockUSDC.sol";
 import {FifoLiquidityVault} from "../src/FifoLiquidityVault.sol";
 
@@ -169,12 +170,16 @@ contract FifoLiquidityVaultTest is Test {
         uint256 queueId = vault.requestWithdraw(ONE_K);
         assertEq(vault.pendingQueueCount(), 1);
 
+        vm.recordLogs();
         vm.prank(alice);
         vault.cancelWithdraw(queueId);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
 
         assertEq(vault.pendingQueueCount(), 0);
         assertEq(vault.totalQueued(), 0);
         assertEq(vault.deposits(alice), ONE_K);
+        assertEq(logs.length, 1);
+        assertEq(logs[0].topics[0], keccak256("QueueCancelled(uint256,address,uint256,uint256)"));
     }
 
     function test_AuthorizedSettlerChangeUsesTimelock() public {

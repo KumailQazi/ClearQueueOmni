@@ -127,8 +127,8 @@ stateDiagram-v2
 | :--- | :---: | :--- |
 | `test/BusinessUseCases.t.sol` | **4 / 4** | `UC1` Lending 100% util FIFO + partial fill · `UC2` Treasury/RWA T+0 JIT backstop · `UC3` 25-solver multi-batch settlement · `UC4` Base Sepolia 200ms `block.timestamp` safety |
 | `test/FifoLiquidityVault.t.sol` | **9 / 9** | Immediate exit, strict FIFO, backstop unlock, borrower/debt enforcement, queue cancellation, settler timelock, 256-run fuzz conservation |
-| `test/CrossChainQueueSettler.t.sol` | **4 / 4** | `WithdrawQueued` + `Repay` callbacks, `BatchSettled` queue sync, cancellation estimate sync, `Unknown origin vault` revert |
-| `test/FifoLiquidityVaultRemediatedTest.t.sol` | **33 / 33** | Post-audit borrower authorization, independent borrower debt, queue cancellation, settler timelock, and cancellation estimate synchronization |
+| `test/CrossChainQueueSettler.t.sol` | **4 / 4** | `WithdrawQueued` + `Repay` callbacks, `BatchSettled` queue sync, single-decrement `QueueCancelled` estimate sync, `Unknown origin vault` revert |
+| `test/FifoLiquidityVaultRemediatedTest.t.sol` | **33 / 33** | Post-audit borrower authorization, independent borrower debt, queue cancellation, and settler timelock |
 
 The remediated test suite validates all post-audit fixes.
 Saved test output is available at:
