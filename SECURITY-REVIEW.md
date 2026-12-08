@@ -22,13 +22,14 @@ and any audit report they offered were not independently verified.
   and transfers the same amount into the vault, so the balance and reserve rise
   together and `availableLiquidity()` is unchanged. The caller can lock their
   own contribution. This conclusion assumes a non-fee, non-rebasing asset.
-- **Callback payload mismatch:** `CrossChainQueueSettler` encodes
-  `address(0)` in the callback payload, while the vault is deployed with the
-  deployer as `authorizedSettler`. If the callback provider forwards the
-  payload verbatim, settlement would fail its authorization check. The
-  repository does not establish how the provider handles this argument, and
-  tests do not exercise provider delivery, so this remains an integration risk
-  to verify rather than a confirmed finding.
+- **H-02 (`fundBackstop` has no upper bound/access control):** Not a demonstrated
+  vulnerability for the configured exact-transfer `MockUSDC`. A successful
+  funding call transfers the requested amount into the vault while increasing
+  `backstopReserve` by that same amount, leaving `availableLiquidity()`
+  unchanged. The caller locks their own contribution. Fee-on-transfer or
+  rebasing assets could violate this accounting assumption, but the repository's
+  configured token does not have those behaviors; an arbitrary reserve cap or
+  access restriction is not justified by this report alone.
 
 ## Validation notes
 
@@ -61,3 +62,25 @@ tests passing across four suites; the focused remediated suite reported 33/33.
 
 The repository lists deployment addresses and historical broadcasts from
 December 3, 2026.
+
+## Remaining integration risk
+
+`DeployVault.run` passes the deployer as the vault's `callbackSender` and
+therefore as its initial `authorizedSettler`
+(`script/DeployVault.s.sol:18`, `src/FifoLiquidityVault.sol:96-104`). The
+settler encodes `address(0)` as the first callback argument
+(`src/CrossChainQueueSettler.sol:131-139`), while the Reactive callback
+interface documents that the first address argument is populated with the
+calling contract address (`lib/reactive-lib-omni/src/interfaces/IReactive.sol:33-34`).
+If the provider injects the `CrossChainQueueSettler` address as documented, it
+will not equal the deployed vault's `authorizedSettler` (the deployer), and the
+callback authorization checks will revert
+(`src/FifoLiquidityVault.sol:305-322`). The repository does not include an
+end-to-end provider-delivery test, so verify this behavior and configure both
+addresses consistently before relying on live callback settlement. This is an
+integration/liveness risk, not evidence that an untrusted caller can bypass the
+vault's callback authorization.
+
+The reported 50/50 Foundry test result is recorded in repository test artifacts;
+it was not independently rerun for this follow-up because `forge` is unavailable
+in the review environment.
