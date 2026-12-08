@@ -18,9 +18,10 @@ contract DeployVault is Script {
         FifoLiquidityVault vault = new FifoLiquidityVault(address(usdc), callbackProxy, deployer, deployer);
         vault.setBorrowerLimit(deployer, 50_000e6);
 
-        // Mint initial demo liquidity & fund JIT backstop reserve
+        // Seed deposits before funding the deposit-based JIT backstop cap.
         usdc.mint(deployer, 50_000e6);
         usdc.approve(address(vault), type(uint256).max);
+        vault.deposit(40_000e6);
         vault.fundBackstop(10_000e6);
 
         vm.stopBroadcast();

@@ -24,12 +24,14 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
 
     IERC20 public immutable asset;
     uint256 public constant MAX_BATCH = 20;
+    uint256 public constant BACKSTOP_CAP_PRECISION = 10_000;
 
     uint256 public totalDeposits;
     uint256 public totalBorrowed;
     uint256 public totalQueued;
     uint256 public queuedEntries;
     uint256 public backstopReserve;
+    uint256 public backstopCapBps;
     uint256 public constant TIMELOCK_DURATION = 2 days;
 
     uint256 public head;
@@ -52,6 +54,7 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     event LiquidityAdded(address indexed provider, uint256 amount, uint256 timestamp);
     event BackstopFunded(address indexed provider, uint256 amount, uint256 timestamp);
     event BackstopUnlocked(uint256 amount, uint256 timestamp);
+    event BackstopCapUpdated(uint256 newCapBps, uint256 timestamp);
     event WithdrawImmediate(address indexed user, uint256 amount, uint256 timestamp);
     event WithdrawQueued(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
     event QueueCancelled(uint256 indexed queueId, address indexed user, uint256 amount, uint256 timestamp);
@@ -92,6 +95,8 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     error TimelockNotExpired();
     error NoPendingSettlerChange();
     error SameSettler();
+    error BackstopCapExceeded();
+    error InvalidCapBps();
 
     constructor(
         address _asset,
@@ -101,6 +106,7 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     ) AbstractCallback(IPayable(payable(_callbackProxy)), _callbackSender) Ownable(_initialOwner) {
         asset = IERC20(_asset);
         authorizedSettler = _callbackSender;
+        backstopCapBps = 5_000;
     }
 
     function setAuthorizedSettler(address _settler) external onlyOwner {
@@ -177,6 +183,27 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
         _coverDebt();
     }
 
+    /// @notice Sets the funding-time backstop limit as a percentage of total deposits.
+    /// @param capBps Cap in basis points (0 disables the cap, 10_000 is 100%).
+    function setBackstopCap(uint256 capBps) external onlyOwner {
+        if (capBps > BACKSTOP_CAP_PRECISION) revert InvalidCapBps();
+        backstopCapBps = capBps;
+        emit BackstopCapUpdated(capBps, block.timestamp);
+    }
+
+    /// @notice Returns the current maximum backstop reserve in token units.
+    /// @dev The cap applies when funding; withdrawals can reduce totalDeposits below
+    ///      a reserve that was funded earlier.
+    function backstopCap() public view returns (uint256) {
+        if (backstopCapBps == 0) return type(uint256).max;
+        uint256 wholeUnits = totalDeposits / BACKSTOP_CAP_PRECISION;
+        uint256 remainder = totalDeposits % BACKSTOP_CAP_PRECISION;
+        // This decomposition preserves basis-point rounding while avoiding overflow.
+        // forge-lint: disable-next-line(divide-before-multiply)
+        return wholeUnits * backstopCapBps
+            + remainder * backstopCapBps / BACKSTOP_CAP_PRECISION;
+    }
+
     /// @notice Active liquid balance available to pay withdrawals (excludes locked backstopReserve).
     function availableLiquidity() public view returns (uint256) {
         uint256 bal = asset.balanceOf(address(this));
@@ -233,7 +260,9 @@ contract FifoLiquidityVault is AbstractCallback, ReentrancyGuard, Ownable {
     /// @notice Pre-funds the JIT backstop reserve unlocked by Reactive when sibling chains confirm liquidity.
     function fundBackstop(uint256 amount) external nonReentrant {
         if (amount == 0) revert ZeroAmount();
-        backstopReserve += amount;
+        uint256 newReserve = backstopReserve + amount;
+        if (newReserve > backstopCap()) revert BackstopCapExceeded();
+        backstopReserve = newReserve;
         asset.safeTransferFrom(msg.sender, address(this), amount);
         emit BackstopFunded(msg.sender, amount, block.timestamp);
     }

@@ -89,8 +89,10 @@ contract BusinessUseCasesTest is Test {
     /// @notice Use Case 2: Cross-Chain Treasury / RWA T+0 Redemption using JIT Backstop.
     function test_UC2_CrossChainTreasuryT0Backstop() public {
         address treasuryDesk = makeAddr("treasuryDesk");
-        usdc.mint(owner, 5_000e6);
+        usdc.mint(owner, 10_000e6);
         usdc.approve(address(baseVault), type(uint256).max);
+        baseVault.deposit(5_000e6);
+        baseVault.setBackstopCap(10_000);
         baseVault.fundBackstop(5_000e6);
 
         usdc.mint(treasuryDesk, 2_000e6);
@@ -101,7 +103,7 @@ contract BusinessUseCasesTest is Test {
 
         // Active liquidity fully borrowed -> 100% utilization
         vm.prank(borrower);
-        baseVault.borrow(2_000e6);
+        baseVault.borrow(7_000e6);
 
         // Treasury requests T+0 redemption -> queued
         vm.prank(treasuryDesk);
